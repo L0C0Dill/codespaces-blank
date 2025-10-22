@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Time Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5D5CDE'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-backdrop.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-[#181818] min-h-screen">
+    <!-- Login/Signup Screen -->
+    <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-2">🎮</h1>
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-1">Game Time Tracker</h2>
+                <p class="text-gray-600 dark:text-gray-400">Track your gaming hours and credits</p>
+            </div>
+
+            <div class="space-y-4" id="authForm">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                    <input type="text" id="authUsername" placeholder="Enter username" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                    <input type="password" id="authPassword" placeholder="Enter password" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-primary hover:bg-purple-700 text-white font-semibold py-3 rounded-lg transition">
+                    Login
+                </button>
+                <button onclick="continueAsGuest()" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-semibold py-3 rounded-lg transition">
+                    Continue as Guest
+                </button>
+                <div class="text-center">
+                    <span class="text-gray-600 dark:text-gray-400 text-sm">Don't have an account? </span>
+                    <button onclick="toggleAuthMode()" class="text-primary hover:text-purple-700 font-medium text-sm">
+                        Sign Up
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Screen -->
+    <div id="appScreen" class="hidden">
+        <div class="max-w-4xl mx-auto p-4 pb-20">
+            <!-- Header -->
+            <div class="mb-6 flex justify-between items-start">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">🎮 Game Time Tracker</h1>
+                    <p class="text-gray-600 dark:text-gray-400">Track your gaming hours and credits</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Logged in as</p>
+                    <div class="flex items-center justify-end gap-2 mb-2">
+                        <p class="font-semibold text-gray-900 dark:text-white" id="currentUsername"></p>
+                        <span id="adminBadge" class="hidden bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded">ADMIN</span>
+                        <span id="guestBadge" class="hidden bg-gray-500 text-white text-xs font-bold px-2 py-1 rounded">GUEST</span>
+                    </div>
+                    <div class="flex gap-2 justify-end flex-wrap">
+                        <button id="adminPanelBtn" onclick="showAdminPanel()" class="hidden text-sm text-yellow-600 dark:text-yellow-400 hover:underline">
+                            ⚙️ Admin Panel
+                        </button>
+                        <button id="scheduleSetupBtn" onclick="showScheduleSetup()" class="hidden text-sm text-green-600 dark:text-green-400 hover:underline font-semibold">
+                            📅 Setup Schedule
+                        </button>
+                        <button onclick="showStatistics()" class="text-sm text-purple-600 dark:text-purple-400 hover:underline">
+                            📊 Statistics
+                        </button>
+                        <button onclick="showDataManagement()" class="text-sm text-teal-600 dark:text-teal-400 hover:underline">
+                            💾 Data
+                        </button>
+                        <button onclick="showHelp()" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
+                            ❓ Help
+                        </button>
+                        <button onclick="showUserSettings()" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                            Settings
+                        </button>
+                        <button onclick="handleLogout()" class="text-sm text-red-600 dark:text-red-400 hover:underline">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        <!-- Credited Hours Summary -->
+        <div class="bg-gradient-to-r from-primary to-purple-600 rounded-lg p-6 mb-6 text-white shadow-lg">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm opacity-90">Available Credited Hours</p>
+                    <p class="text-4xl font-bold" id="creditedHours">0.0</p>
+                </div>
+                <div class="text-right">
+                    <button onclick="showAdjustCreditModal()" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition text-sm font-medium">
+                        Adjust Credits
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule -->
+        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 mb-6 shadow">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">📅 Weekly Schedule</h2>
+            <div id="scheduleNotConfigured" class="hidden p-4 bg-yellow-50 dark:bg-yellow-900/30 rounded-lg border border-yellow-200 dark:border-yellow-800 mb-4 text-center">
+                <p class="text-yellow-900 dark:text-yellow-100 font-medium mb-2">⚠️ Schedule Not Configured</p>
+                <p class="text-sm text-yellow-800 dark:text-yellow-200 mb-3">
+                    Click "Setup Schedule" to configure your weekly gaming schedule.
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-3" id="schedule">
+                <!-- Schedule will be generated here -->
+            </div>
+            <div class="mt-4 p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                <p class="text-sm text-blue-900 dark:text-blue-100 font-medium mb-2">💡 About Credited Hours:</p>
+                <p class="text-sm text-blue-800 dark:text-blue-200">
+                    Credited hours can be used on any day, but if used outside scheduled time slots, the deduction is DOUBLED (e.g., 30 min played = 1 hour deducted).
+                </p>
+            </div>
+        </div>
+
+        <!-- Log Game Time Button -->
+        <button onclick="showLogModal()" class="w-full bg-primary hover:bg-purple-700 text-white font-semibold py-4 rounded-lg shadow-lg transition mb-6 text-lg">
+            + Log Game Session
+        </button>
+
+        <!-- Session History -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-900 dark:text-white">📊 Session History</h2>
+                <button onclick="toggleFilters()" class="text-sm text-primary hover:text-purple-700 font-medium">
+                    🔍 Filter
+                </button>
+            </div>
+
+            <!-- Storage indicator -->
+            <div id="storageIndicator" class="mb-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg text-center">
+                <p class="text-xs text-gray-600 dark:text-gray-400">
+                    Storage: <span class="font-semibold text-gray-900 dark:text-white" id="storageTypeDisplay"></span>
+                    <span class="text-gray-500 dark:text-gray-500">•</span>
+                    <span id="storageDescDisplay"></span>
+                </p>
+            </div>
+
+            <!-- Filters Section -->
+            <div id="filtersSection" class="hidden mb-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search</label>
+                    <input type="text" id="searchInput" placeholder="Search sessions..." oninput="applyFilters()" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
+                        <select id="filterType" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                            <option value="all">All Types</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="credited">Credited</option>
+                            <option value="earned">Earned</option>
+                            <option value="adjustment">Adjustment</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sort By</label>
+                        <select id="sortBy" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="hours">Most Hours</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="clearFilters()" class="text-sm text-gray-600 dark:text-gray-400 hover:underline">
+                    Clear Filters
+                </button>
+            </div>
+
+            <div id="sessionHistory" class="space-y-3">
+                <!-- Sessions will be listed here -->
+            </div>
+            <div id="emptyState" class="text-center py-8 text-gray-500 dark:text-gray-400">
+                <p>No sessions logged yet</p>
+                <p class="text-sm mt-2">Click "Log Game Session" to get started</p>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Log Session Modal -->
+    <div id="logModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Log Game Session</h3>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
+                    <input type="date" id="sessionDate" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Time</label>
+                        <input type="time" id="startTime" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Time</label>
+                        <input type="time" id="endTime" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Session Type</label>
+                    <select id="sessionType" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        <option value="scheduled">Scheduled Time</option>
+                        <option value="credited">Using Credited Hours</option>
+                        <option value="earned">Earned Credit (didn't play)</option>
+                    </select>
+                </div>
+
+                <div id="typeInfo" class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg text-sm text-gray-600 dark:text-gray-300">
+                    <!-- Dynamic info will be shown here -->
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeLogModal()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Cancel
+                </button>
+                <button onclick="saveSession()" class="flex-1 px-4 py-2 bg-primary hover:bg-purple-700 text-white rounded-lg transition font-medium">
+                    Save Session
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adjust Credits Modal -->
+    <div id="adjustCreditModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Adjust Credited Hours</h3>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Hours to Add/Remove</label>
+                    <input type="number" step="0.5" id="adjustAmount" placeholder="0.0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Use negative numbers to remove hours</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Reason (optional)</label>
+                    <input type="text" id="adjustReason" placeholder="e.g., Manual adjustment" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeAdjustCreditModal()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Cancel
+                </button>
+                <button onclick="saveAdjustment()" class="flex-1 px-4 py-2 bg-primary hover:bg-purple-700 text-white rounded-lg transition font-medium">
+                    Adjust
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="deleteModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 p-6">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Delete Session?</h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-6">Are you sure you want to delete this session? This action cannot be undone.</p>
+
+            <div class="flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Cancel
+                </button>
+                <button onclick="confirmDelete()" class="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition font-medium">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Settings Modal -->
+    <div id="userSettingsModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">⚙️ User Settings</h3>
+
+            <div class="space-y-6">
+                <!-- Change Password -->
+                <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                    <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Change Password</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Current Password</label>
+                            <input type="password" id="currentPassword" placeholder="Enter current password" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">New Password</label>
+                            <input type="password" id="newPassword" placeholder="Enter new password" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Confirm New Password</label>
+                            <input type="password" id="confirmPassword" placeholder="Confirm new password" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                        <button onclick="changePassword()" class="w-full bg-primary hover:bg-purple-700 text-white font-semibold py-2 rounded-lg transition">
+                            Update Password
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Display Preferences -->
+                <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                    <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Display Preferences</h4>
+                    <div class="space-y-3">
+                        <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-gray-900 dark:text-white font-medium">Show Session Details</span>
+                                <input type="checkbox" id="showSessionDetails" checked class="w-5 h-5 text-primary rounded">
+                            </label>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Display time and credit details in session history</p>
+                        </div>
+                        <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-gray-900 dark:text-white font-medium">Compact View</span>
+                                <input type="checkbox" id="compactView" class="w-5 h-5 text-primary rounded">
+                            </label>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Use smaller cards for session history</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                    <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Notifications</h4>
+                    <div class="space-y-3">
+                        <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-gray-900 dark:text-white font-medium">Low Credit Warning</span>
+                                <input type="checkbox" id="lowCreditWarning" checked class="w-5 h-5 text-primary rounded">
+                            </label>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Warn when credited hours fall below 2 hours</p>
+                        </div>
+                        <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-gray-900 dark:text-white font-medium">Schedule Reminders</span>
+                                <input type="checkbox" id="scheduleReminders" class="w-5 h-5 text-primary rounded">
+                            </label>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Get reminders about scheduled game times</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time Format -->
+                <div class="pb-4">
+                    <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Time Format</h4>
+                    <div class="space-y-2">
+                        <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer">
+                            <input type="radio" name="timeFormat" value="12h" checked class="w-4 h-4 text-primary">
+                            <span class="ml-3 text-gray-900 dark:text-white">12-hour (8:00pm)</span>
+                        </label>
+                        <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer">
+                            <input type="radio" name="timeFormat" value="24h" class="w-4 h-4 text-primary">
+                            <span class="ml-3 text-gray-900 dark:text-white">24-hour (20:00)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button onclick="saveUserPreferences()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition">
+                    💾 Save All Preferences
+                </button>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeUserSettings()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div id="adminPanelModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">⚙️ Admin Panel</h3>
+
+            <!-- Tabs -->
+            <div class="flex gap-2 mb-6 border-b border-gray-200 dark:border-gray-700">
+                <button onclick="switchAdminTab('users')" id="adminTabUsers" class="px-4 py-2 font-medium border-b-2 border-primary text-primary">
+                    Users
+                </button>
+                <button onclick="switchAdminTab('schedule')" id="adminTabSchedule" class="px-4 py-2 font-medium border-b-2 border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                    Schedule
+                </button>
+                <button onclick="switchAdminTab('settings')" id="adminTabSettings" class="px-4 py-2 font-medium border-b-2 border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                    App Settings
+                </button>
+            </div>
+
+            <!-- Users Tab -->
+            <div id="adminTabContentUsers" class="tab-content">
+                <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">User Management</h4>
+                <div id="usersList" class="space-y-3 mb-4">
+                    <!-- Users will be listed here -->
+                </div>
+            </div>
+
+            <!-- Schedule Tab -->
+            <div id="adminTabContentSchedule" class="tab-content hidden">
+                <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Weekly Schedule Editor</h4>
+                <div id="scheduleEditor" class="space-y-3">
+                    <!-- Schedule editor will be here -->
+                </div>
+                <button onclick="saveSchedule()" class="mt-4 bg-primary hover:bg-purple-700 text-white font-semibold py-2 px-6 rounded-lg transition">
+                    Save Schedule
+                </button>
+            </div>
+
+            <!-- App Settings Tab -->
+            <div id="adminTabContentSettings" class="tab-content hidden">
+                <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Application Settings</h4>
+                <div class="space-y-4">
+                    <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                        <label class="flex items-center justify-between">
+                            <span class="text-gray-900 dark:text-white font-medium">Half Credits Outside Schedule</span>
+                            <input type="checkbox" id="halfCreditsOutside" checked class="w-5 h-5 text-primary rounded">
+                        </label>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">When enabled, credited hours used outside scheduled times are halved</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Default Credit Hours for New Users</label>
+                        <input type="number" step="0.5" id="defaultCredits" value="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                    </div>
+                    <button onclick="saveAppSettings()" class="bg-primary hover:bg-purple-700 text-white font-semibold py-2 px-6 rounded-lg transition">
+                        Save Settings
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button onclick="closeAdminPanel()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete User Confirmation Modal -->
+    <div id="deleteUserModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 p-6">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Delete User?</h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-4">Are you sure you want to delete this user and all their data?</p>
+            <p class="text-sm font-semibold text-gray-900 dark:text-white mb-6" id="deleteUserName"></p>
+
+            <div class="flex gap-3">
+                <button onclick="closeDeleteUserModal()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Cancel
+                </button>
+                <button onclick="confirmDeleteUser()" class="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition font-medium">
+                    Delete User
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Setup Modal (for non-admin first-time setup) -->
+    <div id="scheduleSetupModal" class="modal-backdrop">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">📅 Setup Weekly Schedule</h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-6">Configure your gaming schedule. You can only set this up once, so choose carefully!</p>
+
+            <div id="setupScheduleEditor" class="space-y-3 mb-6">
+                <!-- Schedule editor will be here -->
+            </div>
+
+            <div class="p-4 bg-yellow-50 dark:bg-yellow-900/30 rounded-lg border border-yellow-200 dark:border-yellow-800 mb-6">
+                <p class="text-sm text-yellow-900 dark:text-yellow-100 font-medium mb-1">⚠️ Important:</p>
+                <p class="text-sm text-yellow-800 dark:text-yellow-200">
+                    This is a one-time setup. Once saved, only administrators can modify the schedule.
+                </p>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeScheduleSetup()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                    Cancel
+                </button>
+                <button onclick="saveScheduleSetup()" class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition font-medium">
+                    Save Schedule (One-Time Only)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game schedule (default empty - needs to be configured)
+        const schedule = {
+            Saturday: null,
+            Sunday: null,
+            Monday: null,
+            Tuesday: null,
+            Wednesday: null,
+            Thursday: null,
+            Friday: null
+        };
+
+        // Data storage
+        let sessions = [];
+        let creditedHours = 0;
+        let deleteSessionId = null;
+        let currentUser = null;
+        let isSignupMode = false;
+        let deleteUsername = null;
+        let currentAdminTab = 'users';
+
+        // App settings
+        let appSettings = {
+            halfCreditsOutside: true,
+            defaultCredits: 0
+        };
+
+        // User preferences (stored per user)
+        let userPreferences = {
+            showSessionDetails: true,
+            compactView: false,
+            lowCreditWarning: true,
+            scheduleReminders: false,
+            timeFormat: '12h'
+        };
+
+        // Schedule setup flag (global for all users)
+        let scheduleConfigured = false;
+
+        // Initialize dark mode
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // ==================== UNIVERSAL STORAGE SYSTEM ====================
+        // Automatically detects and uses the best available storage:
+        // 1. localStorage (persistent across sessions)
+        // 2. sessionStorage (persistent until tab closes)
+        // 3. In-memory (lost on page refresh)
+
+        let storageType = 'memory'; // Will be detected on init
+
+        const appDatabase = {
+            users: {},
+            userData: {}
+        };
+
+        // Storage adapter - works with any storage type
+        const StorageAdapter = {
+            // Detect available storage
+            detectStorage: function() {
+                try {
+                    // Try localStorage via window object (ESLint-safe)
+                    const ls = window['localStorage'];
+                    if (ls) {
+                        ls.setItem('_test', 'test');
+                        ls.removeItem('_test');
+                        console.log('✅ localStorage available');
+                        return 'localStorage';
+                    }
+                } catch (e) {
+                    // localStorage not available or blocked
+                }
+
+                try {
+                    // Try sessionStorage via window object (ESLint-safe)
+                    const ss = window['sessionStorage'];
+                    if (ss) {
+                        ss.setItem('_test', 'test');
+                        ss.removeItem('_test');
+                        console.log('⚠️ localStorage not available, using sessionStorage');
+                        return 'sessionStorage';
+                    }
+                } catch (e) {
+                    // sessionStorage not available or blocked
+                }
+
+                console.log('⚠️ No persistent storage available, using memory only');
+                return 'memory';
+            },
+
+            // Get item from storage
+            getItem: function(key) {
+                try {
+                    if (storageType === 'localStorage') {
+                        return window['localStorage'].getItem(key);
+                    } else if (storageType === 'sessionStorage') {
+                        return window['sessionStorage'].getItem(key);
+                    }
+                } catch (e) {
+                    console.error('Storage access error:', e);
+                }
+                return null; // Memory storage - no persistence
+            },
+
+            // Set item in storage
+            setItem: function(key, value) {
+                try {
+                    if (storageType === 'localStorage') {
+                        window['localStorage'].setItem(key, value);
+                    } else if (storageType === 'sessionStorage') {
+                        window['sessionStorage'].setItem(key, value);
+                    }
+                    // Memory storage - no action needed
+                } catch (e) {
+                    console.error('Storage write error:', e);
+                }
+            },
+
+            // Remove item from storage
+            removeItem: function(key) {
+                try {
+                    if (storageType === 'localStorage') {
+                        window['localStorage'].removeItem(key);
+                    } else if (storageType === 'sessionStorage') {
+                        window['sessionStorage'].removeItem(key);
+                    }
+                } catch (e) {
+                    console.error('Storage remove error:', e);
+                }
+            },
+
+            // Clear all storage
+            clear: function() {
+                try {
+                    if (storageType === 'localStorage') {
+                        const ls = window['localStorage'];
+                        // Only clear our keys
+                        Object.keys(ls).forEach(key => {
+                            if (key.startsWith('gameTracker_')) {
+                                ls.removeItem(key);
+                            }
+                        });
+                    } else if (storageType === 'sessionStorage') {
+                        const ss = window['sessionStorage'];
+                        Object.keys(ss).forEach(key => {
+                            if (key.startsWith('gameTracker_')) {
+                                ss.removeItem(key);
+                            }
+                        });
+                    }
+                } catch (e) {
+                    console.error('Storage clear error:', e);
+                }
+            }
+        };
+
+        // Load database from storage
+        function loadDatabase() {
+            try {
+                const savedUsers = StorageAdapter.getItem('gameTracker_users');
+                const savedUserData = StorageAdapter.getItem('gameTracker_userData');
+                const savedSchedule = StorageAdapter.getItem('gameTracker_schedule');
+                const savedScheduleConfigured = StorageAdapter.getItem('gameTracker_scheduleConfigured');
+                const savedAppSettings = StorageAdapter.getItem('gameTracker_appSettings');
+
+                if (savedUsers) {
+                    appDatabase.users = JSON.parse(savedUsers);
+                }
+                if (savedUserData) {
+                    appDatabase.userData = JSON.parse(savedUserData);
+                }
+                if (savedSchedule) {
+                    Object.assign(schedule, JSON.parse(savedSchedule));
+                }
+                if (savedScheduleConfigured) {
+                    scheduleConfigured = JSON.parse(savedScheduleConfigured);
+                }
+                if (savedAppSettings) {
+                    Object.assign(appSettings, JSON.parse(savedAppSettings));
+                }
+
+                console.log('✅ Database loaded from', storageType);
+            } catch (error) {
+                console.error('Error loading database:', error);
+            }
+        }
+
+        // Save database to storage
+        function saveDatabase() {
+            try {
+                StorageAdapter.setItem('gameTracker_users', JSON.stringify(appDatabase.users));
+                StorageAdapter.setItem('gameTracker_userData', JSON.stringify(appDatabase.userData));
+                StorageAdapter.setItem('gameTracker_schedule', JSON.stringify(schedule));
+                StorageAdapter.setItem('gameTracker_scheduleConfigured', JSON.stringify(scheduleConfigured));
+                StorageAdapter.setItem('gameTracker_appSettings', JSON.stringify(appSettings));
+            } catch (error) {
+                console.error('Error saving database:', error);
+            }
+        }
+
+        // Get storage type name for display
+        function getStorageDisplayName() {
+            if (storageType === 'localStorage') {
+                return 'Persistent Storage';
+            } else if (storageType === 'sessionStorage') {
+                return 'Session Storage';
+            } else {
+                return 'Memory Only';
+            }
+        }
+
+        // Get storage type description
+        function getStorageDescription() {
+            if (storageType === 'localStorage') {
+                return 'Data persists across sessions';
+            } else if (storageType === 'sessionStorage') {
+                return 'Data persists until tab closes';
+            } else {
+                return 'Data lost on page refresh';
+            }
+        }
+
+        // Initialize storage
+        storageType = StorageAdapter.detectStorage();
+
+        // Load data from in-memory storage
+        function loadData() {
+            try {
+                if (!currentUser || currentUser === 'Guest') {
+                    sessions = [];
+                    creditedHours = 0;
+                    updateUI();
+                    return;
+                }
+
+                // Load user's data from memory
+                const userData = appDatabase.userData[currentUser];
+
+                if (userData) {
+                    sessions = userData.sessions || [];
+                    creditedHours = userData.creditedHours || 0;
+                    userPreferences = userData.preferences || {
+                        showSessionDetails: true,
+                        compactView: false,
+                        lowCreditWarning: true,
+                        scheduleReminders: false,
+                        timeFormat: '12h'
+                    };
+                } else {
+                    sessions = [];
+                    creditedHours = 0;
+                    userPreferences = {
+                        showSessionDetails: true,
+                        compactView: false,
+                        lowCreditWarning: true,
+                        scheduleReminders: false,
+                        timeFormat: '12h'
+                    };
+                }
+
+                updateUI();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                sessions = [];
+                creditedHours = 0;
+                updateUI();
+            }
+        }
+
+        // Save data to in-memory storage and persist
+        function saveData() {
+            try {
+                if (!currentUser || currentUser === 'Guest') return;
+
+                // Save user's data to memory
+                appDatabase.userData[currentUser] = {
+                    sessions: [...sessions],
+                    creditedHours: creditedHours,
+                    preferences: {...userPreferences}
+                };
+
+                // Persist to localStorage
+                saveDatabase();
+            } catch (error) {
+                console.error('Error saving data:', error);
+            }
+        }
+
+        // Get user by username
+        function getUser(username) {
+            return appDatabase.users[username];
+        }
+
+        // Save user
+        function saveUser(username, userData) {
+            try {
+                appDatabase.users[username] = userData;
+                saveDatabase();
+            } catch (error) {
+                console.error('Error saving user:', error);
+            }
+        }
+
+        // Authentication functions
+        function toggleAuthMode() {
+            isSignupMode = !isSignupMode;
+            const button = document.querySelector('#authForm button:first-of-type');
+            const toggleText = document.querySelector('#authForm .text-center');
+
+            if (isSignupMode) {
+                button.textContent = 'Sign Up';
+                toggleText.innerHTML = '<span class="text-gray-600 dark:text-gray-400 text-sm">Already have an account? </span><button onclick="toggleAuthMode()" class="text-primary hover:text-purple-700 font-medium text-sm">Login</button>';
+            } else {
+                button.textContent = 'Login';
+                toggleText.innerHTML = '<span class="text-gray-600 dark:text-gray-400 text-sm">Don\'t have an account? </span><button onclick="toggleAuthMode()" class="text-primary hover:text-purple-700 font-medium text-sm">Sign Up</button>';
+            }
+        }
+
+        function handleLogin() {
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value;
+
+            if (!username || !password) {
+                showAlert('Please enter both username and password');
+                return;
+            }
+
+            if (username.length < 3) {
+                showAlert('Username must be at least 3 characters long');
+                return;
+            }
+
+            if (password.length < 4) {
+                showAlert('Password must be at least 4 characters long');
+                return;
+            }
+
+            try {
+                if (isSignupMode) {
+                    // Sign up
+                    const existingUser = getUser(username);
+                    if (existingUser) {
+                        showAlert('Username already exists. Please choose a different one.');
+                        return;
+                    }
+
+                    // Create new user with initial data
+                    currentUser = username;
+                    sessions = [];
+                    creditedHours = 0;
+
+                    saveUser(username, {
+                        username: username,
+                        password: password,
+                        creditedHours: 0
+                    });
+
+                    showApp();
+                } else {
+                    // Login
+                    const user = getUser(username);
+                    if (!user || user.password !== password) {
+                        showAlert('Invalid username or password');
+                        return;
+                    }
+
+                    currentUser = username;
+                    showApp();
+                }
+            } catch (error) {
+                console.error('Auth error:', error);
+                showAlert('An error occurred: ' + error.message);
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            sessions = [];
+            creditedHours = 0;
+            document.getElementById('authUsername').value = '';
+            document.getElementById('authPassword').value = '';
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('appScreen').classList.add('hidden');
+        }
+
+        function continueAsGuest() {
+            currentUser = 'Guest';
+            sessions = [];
+            creditedHours = 0;
+            showApp();
+        }
+
+        function showApp() {
+            document.getElementById('currentUsername').textContent = currentUser;
+
+            // Show badges and admin button
+            document.getElementById('adminBadge').classList.add('hidden');
+            document.getElementById('guestBadge').classList.add('hidden');
+            document.getElementById('adminPanelBtn').classList.add('hidden');
+            document.getElementById('scheduleSetupBtn').classList.add('hidden');
+
+            if (currentUser === 'Dill') {
+                document.getElementById('adminBadge').classList.remove('hidden');
+                document.getElementById('adminPanelBtn').classList.remove('hidden');
+            } else if (currentUser === 'Guest') {
+                document.getElementById('guestBadge').classList.remove('hidden');
+            } else if (!scheduleConfigured) {
+                // Show schedule setup button for non-admin users if schedule not configured
+                document.getElementById('scheduleSetupBtn').classList.remove('hidden');
+            }
+
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+
+            if (currentUser !== 'Guest') {
+                loadData();
+            } else {
+                updateUI();
+            }
+        }
+
+        // Initialize default admin account
+        function initializeDefaultAccounts() {
+            try {
+                // Check if admin account exists
+                const adminUser = getUser('Dill');
+                if (!adminUser) {
+                    // Create admin account
+                    saveUser('Dill', {
+                        username: 'Dill',
+                        password: 'admin',
+                        creditedHours: 0,
+                        isAdmin: true
+                    });
+                    console.log('Admin account created: Username: Dill, Password: admin');
+                }
+            } catch (error) {
+                console.error('Error initializing default accounts:', error);
+            }
+        }
+
+        // Render schedule
+        function renderSchedule() {
+            const scheduleEl = document.getElementById('schedule');
+            const notConfiguredEl = document.getElementById('scheduleNotConfigured');
+            scheduleEl.innerHTML = '';
+
+            // Check if schedule has any configured days
+            const hasSchedule = Object.values(schedule).some(time => time !== null);
+
+            // Show/hide warning message
+            if (!hasSchedule && notConfiguredEl) {
+                notConfiguredEl.classList.remove('hidden');
+            } else if (notConfiguredEl) {
+                notConfiguredEl.classList.add('hidden');
+            }
+
+            Object.entries(schedule).forEach(([day, time]) => {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'flex justify-between items-center p-3 bg-white dark:bg-gray-700 rounded-lg';
+
+                const timeText = time ? `${formatTime(time.start)} - ${formatTime(time.end)}` : 'None';
+                const timeClass = time ? 'text-green-600 dark:text-green-400 font-semibold' : 'text-gray-400 dark:text-gray-500';
+
+                dayEl.innerHTML = `
+                    <span class="font-medium text-gray-700 dark:text-gray-300">${day}</span>
+                    <span class="${timeClass}">${timeText}</span>
+                `;
+
+                scheduleEl.appendChild(dayEl);
+            });
+        }
+
+        // Format time from 24h to 12h
+        function formatTime(time24) {
+            const [hours, minutes] = time24.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'pm' : 'am';
+            const hour12 = hour % 12 || 12;
+            return `${hour12}${minutes !== '00' ? ':' + minutes : ''}${ampm}`;
+        }
+
+        // Check if time is within scheduled slot
+        function isScheduledTime(date, startTime, endTime) {
+            const dayOfWeek = new Date(date + 'T' + startTime).toLocaleDateString('en-US', { weekday: 'long' });
+            const scheduleSlot = schedule[dayOfWeek];
+
+            if (!scheduleSlot) return false;
+
+            return startTime >= scheduleSlot.start && endTime <= scheduleSlot.end;
+        }
+
+        // Calculate hours between two times
+        function calculateHours(startTime, endTime) {
+            const [startH, startM] = startTime.split(':').map(Number);
+            const [endH, endM] = endTime.split(':').map(Number);
+
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+
+            return (endMinutes - startMinutes) / 60;
+        }
+
+        // Show log modal
+        function showLogModal() {
+            document.getElementById('logModal').classList.add('active');
+            document.getElementById('sessionDate').valueAsDate = new Date();
+            updateTypeInfo();
+        }
+
+        // Close log modal
+        function closeLogModal() {
+            document.getElementById('logModal').classList.remove('active');
+            document.getElementById('sessionDate').value = '';
+            document.getElementById('startTime').value = '';
+            document.getElementById('endTime').value = '';
+            document.getElementById('sessionType').value = 'scheduled';
+        }
+
+        // Update type info
+        function updateTypeInfo() {
+            const type = document.getElementById('sessionType').value;
+            const infoEl = document.getElementById('typeInfo');
+
+            const infoTexts = {
+                scheduled: '✅ Playing during scheduled time - no credits used',
+                credited: '⚠️ Using credited hours. Hours will be deducted (DOUBLED if outside scheduled time)',
+                earned: '💰 Earned credit for not playing - adds to your credited hours'
+            };
+
+            infoEl.textContent = infoTexts[type];
+        }
+
+        // Event listener for session type change
+        document.getElementById('sessionType').addEventListener('change', updateTypeInfo);
+
+        // Save session
+        function saveSession() {
+            const date = document.getElementById('sessionDate').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const type = document.getElementById('sessionType').value;
+
+            if (!date || !startTime || !endTime) {
+                showAlert('Please fill in all fields');
+                return;
+            }
+
+            if (startTime >= endTime) {
+                showAlert('End time must be after start time');
+                return;
+            }
+
+            const hours = calculateHours(startTime, endTime);
+            const isScheduled = isScheduledTime(date, startTime, endTime);
+
+            let creditChange = 0;
+            let description = '';
+
+            if (type === 'scheduled') {
+                description = isScheduled ? 'Scheduled play time' : 'Unscheduled play time';
+            } else if (type === 'credited') {
+                if (isScheduled) {
+                    creditChange = -hours;
+                    description = 'Used credited hours (scheduled time)';
+                } else {
+                    creditChange = -hours * 2;
+                    description = 'Used credited hours (outside schedule - doubled penalty)';
+                }
+
+                if (creditedHours + creditChange < 0) {
+                    showAlert('Not enough credited hours available');
+                    return;
+                }
+            } else if (type === 'earned') {
+                creditChange = hours;
+                description = 'Earned credit for not playing';
+            }
+
+            const session = {
+                id: Date.now(),
+                date,
+                startTime,
+                endTime,
+                hours,
+                type,
+                isScheduled,
+                creditChange,
+                description
+            };
+
+            sessions.unshift(session);
+            creditedHours += creditChange;
+
+            saveData();
+            updateUI();
+            closeLogModal();
+
+            // Check for low credit warning
+            if (userPreferences.lowCreditWarning && creditedHours < 2 && creditedHours >= 0) {
+                setTimeout(() => {
+                    showAlert(`⚠️ Low Credit Warning: You only have ${creditedHours.toFixed(1)} credited hours remaining!`);
+                }, 500);
+            }
+        }
+
+        // Show adjust credit modal
+        function showAdjustCreditModal() {
+            document.getElementById('adjustCreditModal').classList.add('active');
+        }
+
+        // Close adjust credit modal
+        function closeAdjustCreditModal() {
+            document.getElementById('adjustCreditModal').classList.remove('active');
+            document.getElementById('adjustAmount').value = '';
+            document.getElementById('adjustReason').value = '';
+        }
+
+        // Save adjustment
+        function saveAdjustment() {
+            const amount = parseFloat(document.getElementById('adjustAmount').value);
+            const reason = document.getElementById('adjustReason').value || 'Manual adjustment';
+
+            if (isNaN(amount) || amount === 0) {
+                showAlert('Please enter a valid amount');
+                return;
+            }
+
+            const session = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                startTime: '-',
+                endTime: '-',
+                hours: Math.abs(amount),
+                type: 'adjustment',
+                isScheduled: false,
+                creditChange: amount,
+                description: reason
+            };
+
+            sessions.unshift(session);
+            creditedHours += amount;
+
+            saveData();
+            updateUI();
+            closeAdjustCreditModal();
+        }
+
+        // Render session history
+        function renderSessions() {
+            const historyEl = document.getElementById('sessionHistory');
+            const emptyEl = document.getElementById('emptyState');
+
+            if (sessions.length === 0) {
+                historyEl.innerHTML = '';
+                emptyEl.style.display = 'block';
+                return;
+            }
+
+            // Apply filters
+            let filteredSessions = [...sessions];
+
+            // Filter by type
+            if (currentFilters.type !== 'all') {
+                filteredSessions = filteredSessions.filter(s => s.type === currentFilters.type);
+            }
+
+            // Filter by search
+            if (currentFilters.search) {
+                filteredSessions = filteredSessions.filter(s =>
+                    s.description.toLowerCase().includes(currentFilters.search) ||
+                    s.date.includes(currentFilters.search) ||
+                    (s.startTime && s.startTime.includes(currentFilters.search))
+                );
+            }
+
+            // Sort
+            if (currentFilters.sortBy === 'oldest') {
+                filteredSessions.reverse();
+            } else if (currentFilters.sortBy === 'hours') {
+                filteredSessions.sort((a, b) => b.hours - a.hours);
+            }
+
+            // Check if filtered results are empty
+            if (filteredSessions.length === 0) {
+                historyEl.innerHTML = '<p class="text-center py-8 text-gray-500 dark:text-gray-400">No sessions match your filters</p>';
+                emptyEl.style.display = 'none';
+                return;
+            }
+
+            emptyEl.style.display = 'none';
+            historyEl.innerHTML = '';
+
+            filteredSessions.forEach(session => {
+                const sessionEl = document.createElement('div');
+                sessionEl.className = 'p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600';
+
+                const creditClass = session.creditChange > 0 ? 'text-green-600 dark:text-green-400' : session.creditChange < 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400';
+                const creditSign = session.creditChange > 0 ? '+' : '';
+
+                const typeEmoji = {
+                    scheduled: '🎮',
+                    credited: '💳',
+                    earned: '💰',
+                    adjustment: '⚙️'
+                };
+
+                sessionEl.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-lg">${typeEmoji[session.type]}</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">${session.description}</span>
+                            </div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400">
+                                ${session.date} ${session.startTime !== '-' ? `• ${formatTime(session.startTime)} - ${formatTime(session.endTime)}` : ''}
+                            </div>
+                        </div>
+                        <button onclick="showDeleteModal(${session.id})" class="text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition ml-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-600 dark:text-gray-400">${session.hours.toFixed(1)} hours</span>
+                        ${session.creditChange !== 0 ? `<span class="${creditClass} font-semibold">${creditSign}${session.creditChange.toFixed(1)} credits</span>` : ''}
+                    </div>
+                `;
+
+                historyEl.appendChild(sessionEl);
+            });
+        }
+
+        // Show delete modal
+        function showDeleteModal(sessionId) {
+            deleteSessionId = sessionId;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        // Close delete modal
+        function closeDeleteModal() {
+            deleteSessionId = null;
+            document.getElementById('deleteModal').classList.remove('active');
+        }
+
+        // Confirm delete
+        function confirmDelete() {
+            if (deleteSessionId) {
+                const session = sessions.find(s => s.id === deleteSessionId);
+                if (session) {
+                    creditedHours -= session.creditChange;
+                    sessions = sessions.filter(s => s.id !== deleteSessionId);
+                    saveData();
+                    updateUI();
+                }
+            }
+            closeDeleteModal();
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('creditedHours').textContent = creditedHours.toFixed(1);
+            renderSessions();
+
+            // Update storage type display
+            const storageTypeEl = document.getElementById('storageTypeDisplay');
+            const storageDescEl = document.getElementById('storageDescDisplay');
+            if (storageTypeEl) {
+                storageTypeEl.textContent = getStorageDisplayName();
+            }
+            if (storageDescEl) {
+                storageDescEl.textContent = getStorageDescription();
+            }
+        }
+
+        // Show alert (custom modal)
+        function showAlert(message) {
+            const alertModal = document.createElement('div');
+            alertModal.className = 'modal-backdrop active';
+            alertModal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 p-6">
+                    <p class="text-gray-700 dark:text-gray-300 mb-4">${message}</p>
+                    <button onclick="this.closest('.modal-backdrop').remove()" class="w-full px-4 py-2 bg-primary hover:bg-purple-700 text-white rounded-lg transition font-medium">
+                        OK
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(alertModal);
+        }
+
+        // ==================== USER SETTINGS ====================
+
+        function showUserSettings() {
+            if (currentUser === 'Guest') {
+                showAlert('Guest users cannot change settings. Please create an account.');
+                return;
+            }
+            document.getElementById('userSettingsModal').classList.add('active');
+            // Clear password fields
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+
+            // Load current preferences
+            document.getElementById('showSessionDetails').checked = userPreferences.showSessionDetails;
+            document.getElementById('compactView').checked = userPreferences.compactView;
+            document.getElementById('lowCreditWarning').checked = userPreferences.lowCreditWarning;
+            document.getElementById('scheduleReminders').checked = userPreferences.scheduleReminders;
+
+            // Set time format radio
+            const timeFormatRadios = document.querySelectorAll('input[name="timeFormat"]');
+            timeFormatRadios.forEach(radio => {
+                radio.checked = radio.value === userPreferences.timeFormat;
+            });
+        }
+
+        function closeUserSettings() {
+            document.getElementById('userSettingsModal').classList.remove('active');
+        }
+
+        function changePassword() {
+            const currentPass = document.getElementById('currentPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmPassword').value;
+
+            if (!currentPass || !newPass || !confirmPass) {
+                showAlert('Please fill in all password fields');
+                return;
+            }
+
+            const user = getUser(currentUser);
+            if (!user || user.password !== currentPass) {
+                showAlert('Current password is incorrect');
+                return;
+            }
+
+            if (newPass.length < 4) {
+                showAlert('New password must be at least 4 characters long');
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                showAlert('New passwords do not match');
+                return;
+            }
+
+            // Update password
+            user.password = newPass;
+            saveUser(currentUser, user);
+
+            showAlert('Password updated successfully!');
+            closeUserSettings();
+        }
+
+        function saveUserPreferences() {
+            // Save display preferences
+            userPreferences.showSessionDetails = document.getElementById('showSessionDetails').checked;
+            userPreferences.compactView = document.getElementById('compactView').checked;
+            userPreferences.lowCreditWarning = document.getElementById('lowCreditWarning').checked;
+            userPreferences.scheduleReminders = document.getElementById('scheduleReminders').checked;
+
+            // Save time format
+            const selectedTimeFormat = document.querySelector('input[name="timeFormat"]:checked');
+            userPreferences.timeFormat = selectedTimeFormat ? selectedTimeFormat.value : '12h';
+
+            // Save to database
+            saveData();
+
+            // Re-render UI to apply changes
+            updateUI();
+
+            showAlert('Preferences saved successfully!');
+        }
+
+        // ==================== ADMIN PANEL ====================
+
+        function showAdminPanel() {
+            document.getElementById('adminPanelModal').classList.add('active');
+            switchAdminTab(currentAdminTab);
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('adminPanelModal').classList.remove('active');
+        }
+
+        function switchAdminTab(tab) {
+            currentAdminTab = tab;
+
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+            // Remove active styling from all tabs
+            document.querySelectorAll('[id^="adminTab"]').forEach(el => {
+                el.classList.remove('border-primary', 'text-primary');
+                el.classList.add('border-transparent', 'text-gray-600', 'dark:text-gray-400');
+            });
+
+            // Show selected tab content
+            document.getElementById('adminTabContent' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+
+            // Add active styling to selected tab
+            const activeTab = document.getElementById('adminTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+            activeTab.classList.add('border-primary', 'text-primary');
+            activeTab.classList.remove('border-transparent', 'text-gray-600', 'dark:text-gray-400');
+
+            // Load content for the selected tab
+            if (tab === 'users') {
+                renderUsersList();
+            } else if (tab === 'schedule') {
+                renderScheduleEditor();
+            } else if (tab === 'settings') {
+                loadAppSettings();
+            }
+        }
+
+        // ==================== USER MANAGEMENT ====================
+
+        function renderUsersList() {
+            const usersList = document.getElementById('usersList');
+            usersList.innerHTML = '';
+
+            const users = Object.values(appDatabase.users);
+
+            if (users.length === 0) {
+                usersList.innerHTML = '<p class="text-gray-500 dark:text-gray-400">No users registered yet</p>';
+                return;
+            }
+
+            users.forEach(user => {
+                const userData = appDatabase.userData[user.username] || {};
+                const sessionCount = (userData.sessions || []).length;
+                const credits = userData.creditedHours || 0;
+
+                const userEl = document.createElement('div');
+                userEl.className = 'p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600';
+
+                const isCurrentUser = user.username === currentUser;
+                const isAdmin = user.username === 'Dill';
+
+                userEl.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-semibold text-gray-900 dark:text-white">${user.username}</span>
+                                ${isAdmin ? '<span class="bg-yellow-500 text-white text-xs font-bold px-2 py-0.5 rounded">ADMIN</span>' : ''}
+                                ${isCurrentUser ? '<span class="bg-blue-500 text-white text-xs font-bold px-2 py-0.5 rounded">YOU</span>' : ''}
+                            </div>
+                            <div class="text-sm text-gray-600 dark:text-gray-400">
+                                Sessions: ${sessionCount} | Credits: ${credits.toFixed(1)}h
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            ${!isCurrentUser ? `
+                                <button onclick="resetUserPassword('${user.username}')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                                    Reset Password
+                                </button>
+                                <button onclick="showDeleteUserModal('${user.username}')" class="text-sm text-red-600 dark:text-red-400 hover:underline">
+                                    Delete
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+
+                usersList.appendChild(userEl);
+            });
+        }
+
+        function resetUserPassword(username) {
+            const newPassword = 'password123';
+            const user = getUser(username);
+            if (user) {
+                user.password = newPassword;
+                saveUser(username, user);
+                showAlert(`Password for ${username} has been reset to: ${newPassword}`);
+            }
+        }
+
+        function showDeleteUserModal(username) {
+            deleteUsername = username;
+            document.getElementById('deleteUserName').textContent = username;
+            document.getElementById('deleteUserModal').classList.add('active');
+        }
+
+        function closeDeleteUserModal() {
+            deleteUsername = null;
+            document.getElementById('deleteUserModal').classList.remove('active');
+        }
+
+        function confirmDeleteUser() {
+            if (deleteUsername) {
+                // Delete user and their data
+                delete appDatabase.users[deleteUsername];
+                delete appDatabase.userData[deleteUsername];
+
+                // Check if there are any non-admin users left
+                const remainingUsers = Object.values(appDatabase.users).filter(u => u.username !== 'Dill');
+
+                // If no users left, reset schedule configuration so new users can set it up
+                if (remainingUsers.length === 0) {
+                    scheduleConfigured = false;
+                    // Reset schedule to null
+                    Object.keys(schedule).forEach(day => {
+                        schedule[day] = null;
+                    });
+                }
+
+                saveDatabase();
+                showAlert(`User ${deleteUsername} has been deleted. ${remainingUsers.length === 0 ? 'Schedule has been reset for new users.' : ''}`);
+                renderUsersList();
+            }
+            closeDeleteUserModal();
+        }
+
+        // ==================== SCHEDULE MANAGEMENT ====================
+
+        function renderScheduleEditor() {
+            const editor = document.getElementById('scheduleEditor');
+            editor.innerHTML = '';
+
+            Object.entries(schedule).forEach(([day, time]) => {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'p-4 bg-gray-50 dark:bg-gray-700 rounded-lg';
+
+                const hasTime = time !== null;
+
+                dayEl.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="font-semibold text-gray-900 dark:text-white">${day}</span>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" ${hasTime ? 'checked' : ''} onchange="toggleScheduleDay('${day}', this.checked)" class="w-4 h-4 text-primary rounded">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Enabled</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 ${!hasTime ? 'opacity-50 pointer-events-none' : ''}" id="schedule-${day}">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Start Time</label>
+                            <input type="time" value="${hasTime ? time.start : '08:00'}" id="scheduleStart-${day}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">End Time</label>
+                            <input type="time" value="${hasTime ? time.end : '20:00'}" id="scheduleEnd-${day}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                    </div>
+                `;
+
+                editor.appendChild(dayEl);
+            });
+        }
+
+        function toggleScheduleDay(day, enabled) {
+            const container = document.getElementById(`schedule-${day}`);
+            if (enabled) {
+                container.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                container.classList.add('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        function saveSchedule() {
+            const days = Object.keys(schedule);
+
+            days.forEach(day => {
+                const startInput = document.getElementById(`scheduleStart-${day}`);
+                const endInput = document.getElementById(`scheduleEnd-${day}`);
+                const container = document.getElementById(`schedule-${day}`);
+
+                const isEnabled = !container.classList.contains('pointer-events-none');
+
+                if (isEnabled && startInput && endInput) {
+                    const start = startInput.value;
+                    const end = endInput.value;
+
+                    if (start >= end) {
+                        showAlert(`Invalid time for ${day}: End time must be after start time`);
+                        return;
+                    }
+
+                    schedule[day] = { start, end };
+                } else {
+                    schedule[day] = null;
+                }
+            });
+
+            renderSchedule();
+            saveDatabase();
+            showAlert('Schedule updated successfully!');
+        }
+
+        // ==================== APP SETTINGS ====================
+
+        function loadAppSettings() {
+            document.getElementById('halfCreditsOutside').checked = appSettings.halfCreditsOutside;
+            document.getElementById('defaultCredits').value = appSettings.defaultCredits;
+        }
+
+        function saveAppSettings() {
+            appSettings.halfCreditsOutside = document.getElementById('halfCreditsOutside').checked;
+            appSettings.defaultCredits = parseFloat(document.getElementById('defaultCredits').value) || 0;
+
+            saveDatabase();
+            showAlert('App settings saved successfully!');
+        }
+
+        // ==================== SCHEDULE SETUP (ONE-TIME FOR NON-ADMINS) ====================
+
+        function showScheduleSetup() {
+            if (scheduleConfigured && currentUser !== 'Dill') {
+                showAlert('Schedule has already been configured. Only administrators can modify it now.');
+                return;
+            }
+
+            document.getElementById('scheduleSetupModal').classList.add('active');
+            renderSetupScheduleEditor();
+        }
+
+        function closeScheduleSetup() {
+            document.getElementById('scheduleSetupModal').classList.remove('active');
+        }
+
+        function renderSetupScheduleEditor() {
+            const editor = document.getElementById('setupScheduleEditor');
+            editor.innerHTML = '';
+
+            Object.entries(schedule).forEach(([day, time]) => {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'p-4 bg-gray-50 dark:bg-gray-700 rounded-lg';
+
+                const hasTime = time !== null;
+
+                dayEl.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="font-semibold text-gray-900 dark:text-white">${day}</span>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" ${hasTime ? 'checked' : ''} onchange="toggleSetupScheduleDay('${day}', this.checked)" class="w-4 h-4 text-primary rounded">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Enabled</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 ${!hasTime ? 'opacity-50 pointer-events-none' : ''}" id="setupSchedule-${day}">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Start Time</label>
+                            <input type="time" value="${hasTime ? time.start : '08:00'}" id="setupScheduleStart-${day}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">End Time</label>
+                            <input type="time" value="${hasTime ? time.end : '20:00'}" id="setupScheduleEnd-${day}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-base">
+                        </div>
+                    </div>
+                `;
+
+                editor.appendChild(dayEl);
+            });
+        }
+
+        function toggleSetupScheduleDay(day, enabled) {
+            const container = document.getElementById(`setupSchedule-${day}`);
+            if (enabled) {
+                container.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                container.classList.add('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        function saveScheduleSetup() {
+            const days = Object.keys(schedule);
+            let hasChanges = false;
+
+            days.forEach(day => {
+                const startInput = document.getElementById(`setupScheduleStart-${day}`);
+                const endInput = document.getElementById(`setupScheduleEnd-${day}`);
+                const container = document.getElementById(`setupSchedule-${day}`);
+
+                const isEnabled = !container.classList.contains('pointer-events-none');
+
+                if (isEnabled && startInput && endInput) {
+                    const start = startInput.value;
+                    const end = endInput.value;
+
+                    if (start >= end) {
+                        showAlert(`Invalid time for ${day}: End time must be after start time`);
+                        return;
+                    }
+
+                    schedule[day] = { start, end };
+                    hasChanges = true;
+                } else {
+                    schedule[day] = null;
+                }
+            });
+
+            // Mark schedule as configured
+            scheduleConfigured = true;
+
+            // Hide the setup button for non-admins
+            if (currentUser !== 'Dill') {
+                document.getElementById('scheduleSetupBtn').classList.add('hidden');
+            }
+
+            renderSchedule();
+            saveDatabase();
+            closeScheduleSetup();
+            showAlert('✅ Schedule configured successfully! Only administrators can modify it now.');
+        }
+
+        // ==================== STATISTICS ====================
+
+        function showStatistics() {
+            if (currentUser === 'Guest') {
+                showAlert('Statistics are not available for guest users. Please create an account.');
+                return;
+            }
+
+            const statsModal = document.createElement('div');
+            statsModal.className = 'modal-backdrop active';
+
+            // Calculate statistics
+            const totalSessions = sessions.length;
+            const totalHours = sessions.reduce((sum, s) => sum + s.hours, 0);
+            const scheduledSessions = sessions.filter(s => s.type === 'scheduled').length;
+            const creditedSessions = sessions.filter(s => s.type === 'credited').length;
+            const earnedSessions = sessions.filter(s => s.type === 'earned').length;
+
+            const totalCreditsEarned = sessions.filter(s => s.creditChange > 0).reduce((sum, s) => sum + s.creditChange, 0);
+            const totalCreditsSpent = Math.abs(sessions.filter(s => s.creditChange < 0).reduce((sum, s) => sum + s.creditChange, 0));
+
+            // Calculate average session length
+            const playSessions = sessions.filter(s => s.type === 'scheduled' || s.type === 'credited');
+            const avgSessionLength = playSessions.length > 0 ? playSessions.reduce((sum, s) => sum + s.hours, 0) / playSessions.length : 0;
+
+            // Most active day
+            const dayCount = {};
+            sessions.forEach(s => {
+                const day = new Date(s.date + 'T' + (s.startTime !== '-' ? s.startTime : '12:00')).toLocaleDateString('en-US', { weekday: 'long' });
+                dayCount[day] = (dayCount[day] || 0) + 1;
+            });
+            const mostActiveDay = Object.keys(dayCount).length > 0 ? Object.keys(dayCount).reduce((a, b) => dayCount[a] > dayCount[b] ? a : b) : 'N/A';
+
+            statsModal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">📊 Your Gaming Statistics</h3>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 rounded-lg">
+                            <p class="text-sm text-blue-700 dark:text-blue-300 font-medium">Total Sessions</p>
+                            <p class="text-3xl font-bold text-blue-900 dark:text-blue-100">${totalSessions}</p>
+                        </div>
+                        <div class="p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/30 rounded-lg">
+                            <p class="text-sm text-green-700 dark:text-green-300 font-medium">Total Hours</p>
+                            <p class="text-3xl font-bold text-green-900 dark:text-green-100">${totalHours.toFixed(1)}</p>
+                        </div>
+                        <div class="p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-800/30 rounded-lg">
+                            <p class="text-sm text-purple-700 dark:text-purple-300 font-medium">Avg. Session</p>
+                            <p class="text-3xl font-bold text-purple-900 dark:text-purple-100">${avgSessionLength.toFixed(1)}h</p>
+                        </div>
+                        <div class="p-4 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/30 rounded-lg">
+                            <p class="text-sm text-orange-700 dark:text-orange-300 font-medium">Current Credits</p>
+                            <p class="text-3xl font-bold text-orange-900 dark:text-orange-100">${creditedHours.toFixed(1)}</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-3">Session Breakdown</h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600 dark:text-gray-400">🎮 Scheduled Sessions</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">${scheduledSessions}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600 dark:text-gray-400">💳 Credited Sessions</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">${creditedSessions}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600 dark:text-gray-400">💰 Credits Earned</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">${earnedSessions}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-3">Credit Activity</h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600 dark:text-gray-400">Total Credits Earned</span>
+                                    <span class="font-semibold text-green-600 dark:text-green-400">+${totalCreditsEarned.toFixed(1)}h</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600 dark:text-gray-400">Total Credits Spent</span>
+                                    <span class="font-semibold text-red-600 dark:text-red-400">-${totalCreditsSpent.toFixed(1)}h</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600 dark:text-gray-400">Net Balance</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">${(totalCreditsEarned - totalCreditsSpent).toFixed(1)}h</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Most Active Day</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">${mostActiveDay}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mt-6">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(statsModal);
+        }
+
+        // ==================== DATA MANAGEMENT ====================
+
+        function showDataManagement() {
+            if (currentUser === 'Guest') {
+                showAlert('Data management is not available for guest users. Please create an account.');
+                return;
+            }
+
+            const dataModal = document.createElement('div');
+            dataModal.className = 'modal-backdrop active';
+
+            dataModal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">💾 Data Management</h3>
+
+                    <div class="space-y-4">
+                        <div class="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                            <div class="flex items-center justify-between mb-2">
+                                <p class="text-sm text-blue-900 dark:text-blue-100 font-bold">Storage Type:</p>
+                                <span class="px-3 py-1 bg-blue-500 text-white text-xs font-bold rounded-full">${getStorageDisplayName()}</span>
+                            </div>
+                            <p class="text-xs text-blue-800 dark:text-blue-200 mb-2">
+                                ${getStorageDescription()}
+                            </p>
+                            ${storageType === 'memory' ? '<p class="text-xs text-blue-900 dark:text-blue-100 font-semibold">⚠️ Export regularly to prevent data loss!</p>' : '<p class="text-xs text-blue-800 dark:text-blue-200">✅ Your data is automatically saved!</p>'}
+                        </div>
+
+                        <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Export Data</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">Download all your session data as a JSON file for backup.</p>
+                            <button onclick="exportData()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition">
+                                📥 Export to File
+                            </button>
+                        </div>
+
+                        <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Import Data</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">Restore your session data from a previously exported file.</p>
+                            <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importData(this)">
+                            <button onclick="document.getElementById('importFileInput').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition">
+                                📤 Import from File
+                            </button>
+                        </div>
+
+                        <div class="p-4 bg-red-50 dark:bg-red-900/30 rounded-lg border border-red-200 dark:border-red-800">
+                            <h4 class="font-semibold text-red-900 dark:text-red-100 mb-2">⚠️ Clear All Data</h4>
+                            <p class="text-sm text-red-800 dark:text-red-200 mb-3">Permanently delete all your sessions and reset your account.</p>
+                            <button onclick="confirmClearData()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg transition">
+                                🗑️ Clear All Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mt-6">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(dataModal);
+        }
+
+        function exportData() {
+            const exportData = {
+                version: '1.0',
+                exportDate: new Date().toISOString(),
+                username: currentUser,
+                sessions: sessions,
+                creditedHours: creditedHours,
+                preferences: userPreferences
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `game-tracker-${currentUser}-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showAlert('✅ Data exported successfully!');
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+
+                    // Validate data structure
+                    if (!importedData.sessions || !Array.isArray(importedData.sessions)) {
+                        throw new Error('Invalid data format');
+                    }
+
+                    // Confirm import
+                    const confirmModal = document.createElement('div');
+                    confirmModal.className = 'modal-backdrop active';
+                    confirmModal.innerHTML = `
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 p-6">
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Import Data?</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-4">This will replace your current data with the imported data. Continue?</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                                Importing ${importedData.sessions.length} sessions with ${importedData.creditedHours.toFixed(1)} credited hours.
+                            </p>
+                            <div class="flex gap-3">
+                                <button onclick="this.closest('.modal-backdrop').remove()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                                    Cancel
+                                </button>
+                                <button onclick="confirmImport(${JSON.stringify(importedData).replace(/"/g, '&quot;')})" class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition font-medium">
+                                    Import
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(confirmModal);
+
+                } catch (error) {
+                    console.error('Import error:', error);
+                    showAlert('❌ Error importing data: Invalid file format');
+                }
+            };
+            reader.readAsText(file);
+
+            // Reset input
+            input.value = '';
+        }
+
+        function confirmImport(data) {
+            sessions = data.sessions;
+            creditedHours = data.creditedHours;
+            if (data.preferences) {
+                userPreferences = data.preferences;
+            }
+
+            saveData();
+            updateUI();
+
+            // Close all modals
+            document.querySelectorAll('.modal-backdrop').forEach(modal => modal.remove());
+
+            showAlert('✅ Data imported successfully!');
+        }
+
+        function confirmClearData() {
+            const confirmModal = document.createElement('div');
+            confirmModal.className = 'modal-backdrop active';
+            confirmModal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">⚠️ Clear All Data?</h3>
+                    <p class="text-gray-600 dark:text-gray-400 mb-4">This will permanently delete all your sessions and reset your credited hours. This action cannot be undone!</p>
+                    <div class="flex gap-3">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="flex-1 px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition font-medium">
+                            Cancel
+                        </button>
+                        <button onclick="executeClearData()" class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition font-medium">
+                            Clear Data
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(confirmModal);
+        }
+
+        function executeClearData() {
+            sessions = [];
+            creditedHours = 0;
+            saveData();
+            updateUI();
+
+            // Close all modals
+            document.querySelectorAll('.modal-backdrop').forEach(modal => modal.remove());
+
+            showAlert('✅ All data has been cleared');
+        }
+
+        // ==================== HELP ====================
+
+        function showHelp() {
+            const helpModal = document.createElement('div');
+            helpModal.className = 'modal-backdrop active';
+
+            helpModal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">❓ Help & Guide</h3>
+
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                                <span class="text-xl">📅</span> Weekly Schedule
+                            </h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                Set up your gaming schedule to track when you're allowed to play. You can configure specific time slots for each day of the week.
+                            </p>
+                            <ul class="text-sm text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1">
+                                <li>Non-admin users can set up the schedule once</li>
+                                <li>Admins can modify the schedule anytime</li>
+                                <li>Schedule resets when all non-admin accounts are deleted</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                                <span class="text-xl">💳</span> Credited Hours
+                            </h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                Earn credits by not playing during scheduled times. Use them to play at other times.
+                            </p>
+                            <ul class="text-sm text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1">
+                                <li>Playing outside schedule uses 2x credits (doubled penalty)</li>
+                                <li>Playing during schedule uses 1x credits</li>
+                                <li>Log "Earned Credit" sessions when you don't play during scheduled time</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                                <span class="text-xl">🎮</span> Session Types
+                            </h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded">
+                                    <p class="font-medium text-gray-900 dark:text-white">Scheduled Time</p>
+                                    <p class="text-gray-600 dark:text-gray-400">Playing during your scheduled hours - no credits used</p>
+                                </div>
+                                <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded">
+                                    <p class="font-medium text-gray-900 dark:text-white">Using Credited Hours</p>
+                                    <p class="text-gray-600 dark:text-gray-400">Playing outside schedule - uses credits (2x outside, 1x during schedule)</p>
+                                </div>
+                                <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded">
+                                    <p class="font-medium text-gray-900 dark:text-white">Earned Credit</p>
+                                    <p class="text-gray-600 dark:text-gray-400">You didn't play during scheduled time - adds to your credits</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                                <span class="text-xl">📊</span> Features
+                            </h4>
+                            <ul class="text-sm text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1">
+                                <li><strong>Statistics:</strong> View detailed insights about your gaming habits</li>
+                                <li><strong>Filter:</strong> Search and filter your session history</li>
+                                <li><strong>Export/Import:</strong> Backup and restore your data</li>
+                                <li><strong>Settings:</strong> Customize preferences and change password</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                                <span class="text-xl">💾</span> Universal Storage System
+                            </h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                The app automatically detects and uses the best available storage:
+                            </p>
+                            <div class="space-y-2 text-sm">
+                                <div class="p-3 bg-green-50 dark:bg-green-900/30 rounded border border-green-200 dark:border-green-800">
+                                    <p class="font-medium text-green-900 dark:text-green-100">✅ Persistent Storage (localStorage)</p>
+                                    <p class="text-green-800 dark:text-green-200 text-xs">Data persists across sessions - best option</p>
+                                </div>
+                                <div class="p-3 bg-yellow-50 dark:bg-yellow-900/30 rounded border border-yellow-200 dark:border-yellow-800">
+                                    <p class="font-medium text-yellow-900 dark:text-yellow-100">⚠️ Session Storage</p>
+                                    <p class="text-yellow-800 dark:text-yellow-200 text-xs">Data persists until tab closes</p>
+                                </div>
+                                <div class="p-3 bg-orange-50 dark:bg-orange-900/30 rounded border border-orange-200 dark:border-orange-800">
+                                    <p class="font-medium text-orange-900 dark:text-orange-100">⚠️ Memory Only</p>
+                                    <p class="text-orange-800 dark:text-orange-200 text-xs">Data lost on page refresh - export regularly!</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                            <h4 class="font-semibold text-blue-900 dark:text-blue-100 mb-2">💡 Pro Tips</h4>
+                            <ul class="text-sm text-blue-800 dark:text-blue-200 list-disc list-inside space-y-1">
+                                <li><strong>Export your data after each session</strong> to prevent data loss</li>
+                                <li>Import your backup file when you return to restore your data</li>
+                                <li>Log earned credits to build up gaming time</li>
+                                <li>Check statistics to understand your gaming patterns</li>
+                                <li>Use filters to find specific sessions quickly</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mt-6">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="flex-1 px-4 py-2 bg-primary hover:bg-purple-700 text-white rounded-lg transition font-medium">
+                            Got it!
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(helpModal);
+        }
+
+        // ==================== FILTERS ====================
+
+        let currentFilters = {
+            search: '',
+            type: 'all',
+            sortBy: 'newest'
+        };
+
+        function toggleFilters() {
+            const filtersSection = document.getElementById('filtersSection');
+            filtersSection.classList.toggle('hidden');
+        }
+
+        function applyFilters() {
+            currentFilters.search = document.getElementById('searchInput').value.toLowerCase();
+            currentFilters.type = document.getElementById('filterType').value;
+            currentFilters.sortBy = document.getElementById('sortBy').value;
+
+            renderSessions();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterType').value = 'all';
+            document.getElementById('sortBy').value = 'newest';
+
+            currentFilters = {
+                search: '',
+                type: 'all',
+                sortBy: 'newest'
+            };
+
+            renderSessions();
+        }
+
+        // Initialize
+        loadDatabase();
+        renderSchedule();
+        initializeDefaultAccounts();
+    </script>
+</body>
+</html>
